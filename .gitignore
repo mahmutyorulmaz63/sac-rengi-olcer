@@ -1,0 +1,16 @@
+# Python ortamı
+.venv/
+venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Kişisel fotoğraflar GitHub'a gitmesin (klasörün kendisi kalsın)
+fotograflar/*
+!fotograflar/.gitkeep
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
+
+# Öğrencinin kişisel çalışma kopyası (yorumlu notebook) teslim edilmez
+sac_rengi_olcer_yorumlu.ipynb
