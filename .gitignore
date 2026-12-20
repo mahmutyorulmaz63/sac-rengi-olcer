@@ -14,3 +14,6 @@ Thumbs.db
 
 # Öğrencinin kişisel çalışma kopyası (yorumlu notebook) teslim edilmez
 sac_rengi_olcer_yorumlu.ipynb
+
+# Programın kaydettiği analiz raporları (kişisel fotoğraf içerebilir)
+ciktilar/

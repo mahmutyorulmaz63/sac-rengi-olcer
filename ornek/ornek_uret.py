@@ -47,3 +47,11 @@ goruntu[:, :, 2] *= 0.75
 goruntu = np.clip(goruntu, 0, 255).astype(np.uint8)
 cv2.imwrite("ornek/ornek_sac.png", cv2.cvtColor(goruntu, cv2.COLOR_RGB2BGR))
 print("ornek/ornek_sac.png kaydedildi.")
+
+# 8) Örnek boya görseli: ornek/ornek_boya.png (beyaz zemin üzerinde bakır-kumral renk kartı)
+# BOYA_GORSELI ayarını denemek için. Program görselde saç bulamazsa ortadaki rengi ölçer, beyaz zemini atar.
+boya = np.full((300, 400, 3), 255, dtype=np.uint8)
+boya[60:240, 100:300] = (180, 100, 55)                        # bakır-kumral renk kartı (RGB)
+cv2.putText(boya, "7.4 Bakir Kumral", (95, 280), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (60, 60, 60), 2)
+cv2.imwrite("ornek/ornek_boya.png", cv2.cvtColor(boya, cv2.COLOR_RGB2BGR))
+print("ornek/ornek_boya.png kaydedildi.")

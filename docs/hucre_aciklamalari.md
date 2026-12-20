@@ -1,6 +1,6 @@
 # Hücre açıklamaları
 
-Notebook'ta yalnızca kod var (7 hücre, 148 satır). Her hücrenin ne yaptığı ve neden öyle yapıldığı burada; rapor ve sunum hazırlarken kullanılacak.
+Notebook'ta yalnızca kod var (10 hücre, 370 satır). Her satırın tek cümlelik açıklaması: `docs/satir_aciklama.md`. Her hücrenin ne yaptığı ve neden öyle yapıldığı burada; rapor ve sunum hazırlarken kullanılacak.
 
 ---
 
@@ -24,7 +24,9 @@ Burası projenin tek değiştirilecek yeri. Fotoğraf değişince sadece bu hüc
 - `FOTOGRAF`: analiz edilecek fotoğrafın yolu. Varsayılan değer örnek görüntüdür (`ornek/ornek_sac.png`), böylece notebook fotoğrafsız da çalışır.
 - `A4_KUTUSU`: fotoğraftaki beyaz kağıdın (veya beyaz bir duvarın, tişörtün) yeri: `(sol, üst, sağ, alt)`, 0-1 **oran** (0 = sol/üst kenar, 1 = sağ/alt kenar; fotoğrafın boyutu fark etmez). Yoksa `None` → ışık düzeltmesi yapılmaz.
 - `SAC_KUTUSU`: yalnızca model saç **bulamazsa** kullanılacak, elle verilen saç bölgesi (aynı biçimde). `None` ise saç bulunamadığında analiz durur ve kullanıcı uyarılır.
-- `BOYA_RENGI`: karşılaştırılacak boyanın RGB rengi.
+- `BOYA_RENGI`: hedef boyanın RGB rengi.
+- `BOYA_GORSELI`: hedef renk için bir görsel (boya kutusu, renk kartelası, saçlı model fotoğrafı). Verilirse `BOYA_RENGI` yerine kullanılır.
+- `ONCEDEN_BOYALI`: saç daha önce boyandıysa `True`. Fotoğraftan anlaşılamadığı için kullanıcı belirtir; olası sonuç açıklamasını değiştirir.
 - Sabitler: `MODEL` (saç bölütleme modeli), `MIN_SAC_PIKSELI` (ölçülecek saç bundan azsa "saç bulunamadı"), `ORNEK_FOTOGRAF`, `ORNEK_SAC_KUTUSU`, `ORNEK_A4_KUTUSU` (örnek görüntüye özel hazır kutular; kullanıcının ayarlarına karışmaz).
 
 ---
@@ -45,6 +47,8 @@ Hocanın şartı: sistem fotoğraftaki kişinin **yalnızca saçını** analiz e
 
 **Çözüm:** Google MediaPipe'ın hazır, eğitilmiş "Selfie Multiclass" bölütleme modeli. Model renge değil **şekle ve konuma** bakarak her pikseli 6 sınıftan birine ayırır: 0 arka plan, 1 saç, 2 vücut derisi, 3 yüz derisi (kaş, göz, sakal dahil), 4 giysi, 5 diğer (kulaklık, gözlük gibi aksesuarlar). Model bilgileri ve lisansı (Apache 2.0): `modeller/README.md`.
 
+Model bir kez yüklenir ve bütün iş `sac_maskesi_bul(resim)` fonksiyonunda yapılır; aynı fonksiyon 6. hücrede (boya görselindeki modelin saçı) ve 10. hücrede (toplu test) de kullanılır. Fonksiyon dört şey döndürür: ölçüm maskesi, saç maskesi, piksel sınıfları ve kişi sayısı.
+
 **Adımlar:**
 1. Model dosyası bayt olarak okunur (`open(..., "rb")`); böylece Türkçe karakterli klasör yollarında da çalışır.
 2. Model fotoğrafı bölütler; sonuç her piksel için bir sınıf numarasıdır (`siniflar`).
@@ -52,7 +56,7 @@ Hocanın şartı: sistem fotoğraftaki kişinin **yalnızca saçını** analiz e
 4. **Morfolojik açma** (`MORPH_OPEN`): maskedeki küçük, tek tük gürültü noktalarını siler. Çekirdek boyutu fotoğrafın kısa kenarının %1'idir; böylece küçük ve büyük fotoğraflarda aynı oranda temizlik yapılır.
 5. **Birden fazla kişi:** yüz derisi parçaları sayılır (`connectedComponentsWithStats`). En büyük yüzün en az %10'u kadar olan parçalar ayrı kişi sayılır (daha küçük parçalar parlama/gölge yüzünden bölünmüş aynı yüzdür). Birden fazla kişi varsa saç maskesi bağlantılı parçalara bölünür ve yalnızca **ana kişinin (en büyük yüzün) yüzüne değen** saç parçaları tutulur; diğer kişilerin saçı ölçülmez.
 6. **Aşındırma** (`erode`, çekirdeğin 3 katı): maskenin kenarlarını içeri çeker. Saç kenarındaki tek tek teller arka planla karışık renkte olduğu için ölçüme alınmaz.
-7. **Saç var mı?** Ölçülecek saç `MIN_SAC_PIKSELI`'nden (500 piksel) azsa: `SAC_KUTUSU` verilmişse o kullanılır; verilmemişse "saç bulunamadı" denir ve analiz durur (`analiz_var = False`; sonraki hücreler hata vermeden atlanır). Saç fotoğrafın %1'inden azsa "sonuç güvenilir olmayabilir" uyarısı verilir.
+7. **Saç var mı?** Ölçülecek saç `MIN_SAC_PIKSELI`'nden (500 piksel) azsa: `SAC_KUTUSU` verilmişse o kullanılır; verilmemişse "saç bulunamadı" denir ve analiz durur (`analiz_var = False`; sonraki hücreler hata vermeden atlanır). Saç fotoğrafın %0.5'inden azsa "sonuç güvenilir olmayabilir" uyarısı verilir.
 8. **Aşırı parlaklık:** saç piksellerinin %10'undan fazlası beyaza doymuşsa (flaş, güçlü ışık) "sonuç açık çıkabilir" uyarısı verilir.
 
 **Teknik kanıt:** Hücre, ölçüme giren piksellerden kaçının "yüz derisi (kaş, göz, sakal dahil)", "giysi" ve "arka plan" sınıfında olduğunu sayar ve yazar; model saç bulduğunda üçü de **0** çıkar. Ayrıca fotoğrafın yanına renkli kanıt görseli çizilir: yeşil = ölçülen saç, turuncu = yüz, mavi = giysi.
@@ -66,13 +70,13 @@ Sarı ampul altında saç daha sarı, gölgede daha mavi görünür. Bu hücre �
 - **Kağıt yoksa (`A4_KUTUSU = None`):** Işık düzeltmesi yapılmaz, görüntü olduğu gibi ölçülür.
 - **Gray-world neden yok?** İlk sürümde kağıt yoksa **gray-world** ("fotoğrafın ortalaması gri olmalı" varsayımı) kullanılıyordu. Saç kareyi kapladığında bu varsayım yanlış olduğu için çıkarıldı: örnek görüntüde doğru seviye 7 iken gray-world 5, hiç düzeltme yapmamak ise 6 buldu. Yani gray-world sonucu düzeltmek yerine bozuyordu.
 
-`isik_duzelt` bir fonksiyon olarak yazıldı, çünkü 7. hücredeki testte de kullanılıyor. Orijinal görüntü (`goruntu`) değişmez; sonuç `goruntu_duzeltilmis` değişkenine yazılır. Düzeltmenin işe yaradığı 7. hücredeki test tablosunda sayıyla görülür.
+`isik_duzelt` bir fonksiyon olarak yazıldı, çünkü 9. hücredeki testte de kullanılıyor. Orijinal görüntü (`goruntu`) değişmez; sonuç `goruntu_duzeltilmis` değişkenine yazılır. Düzeltmenin işe yaradığı 9. hücredeki test tablosunda sayıyla görülür. Düzeltme yapılıp yapılmadığı `isik_duzeltildi` değişkeninde saklanır (rapor için). Hücre, düzeltme yapılıp yapılmadığını ekrana yazar.
 
-**Bilinen sınır:** A4 kutusu yanlış yazılırsa (ör. sol > sağ) kağıt bölgesi boş kalır, görüntü kararır ve sonuç seviye 1 çıkar; ekranda yalnızca NumPy'nin İngilizce uyarıları görünür. Kodu kısa tutmak için bu durum ayrıca kontrol edilmiyor.
+**A4 kutusu yanlış yazılırsa** (ör. sol > sağ) 2. hücre bunu yakalar, uyarı verir ve ışık düzeltmesi yapılmaz.
 
 ---
 
-## 5. Saç rengini ölç ve seviyesini bul
+## 5. Saç rengini ölç, seviyesini ve tonunu bul
 Saç bulunamadıysa (`analiz_var = False`) bu hücre ve 6. hücre ölçüm yapmadan, açıklayıcı bir mesajla atlanır.
 
 - **Neden Lab?** RGB'de iki rengin sayısal farkı, gözün gördüğü farka benzemez. Lab uzayında **L** açıklık (0 = siyah, 100 = beyaz), **a** yeşil-kırmızı, **b** mavi-sarı eksenidir ve iki renk arasındaki uzaklık gözün algısına daha yakındır.
@@ -83,21 +87,70 @@ Saç bulunamadıysa (`analiz_var = False`) bu hücre ve 6. hücre ölçüm yapma
 
 **Önemli:** Bu seviye tablosu bu proje için seçilmiş yaklaşık bir kabuldür; herhangi bir boya markasının resmi standardı değildir.
 
-Ölçüme yalnızca 3. hücredeki saç maskesinin pikselleri girer (`goruntu_duzeltilmis[olcum_maskesi]`). `rengi_olc` fonksiyon olarak yazıldı, çünkü 6. ve 7. hücrelerde de kullanılıyor.
+- **Ton (`tonu_bul`):** Lab'ın a ve b değerlerinden iki sayı hesaplanır: **canlılık** C = √(a² + b²) (0 = gri, büyüdükçe canlı) ve **renk açısı** h = atan2(b, a) (yaklaşık 45° kızıl, 75° kahve/sarı, eksi değerler mavi/pembe). Kurallar sırayla denenir:
+  1. L < 20 ve C < 12 → **siyah / çok koyu** (bu kadar koyu saçta ton ayırt edilemez).
+  2. C < 8 ve L ≥ 45 → **gri / beyaz** (renksiz, açık).
+  3. C ≥ 20 ve açı doğal saç aralığının (15°-100°) dışında → **fantezi** (pembe/mor, mavi/mor, yeşil/turkuaz).
+  4. a ≥ 20 ve açı ≤ 60° → **kızıl / bakır**.
+  5. Canlılık, aynı seviyedeki doğal saç renginin %60'ından az → **küllü / soğuk**; %130'undan fazla → **altın / sıcak**.
+  6. Hiçbiri değilse → **doğal**.
+
+  Eşikler, seviye tablosundaki renklerin ve örnek saç renklerinin (gri, beyaz, kızıl, bakır, küllü sarı, altın sarı, pembe, mavi) Lab değerleri ölçülerek seçildi; tablodaki 10 doğal rengin hepsi "doğal" veya "siyah" çıkar.
+
+- **Seviye aralığı:** Beyaz referans yoksa ışık belirsizliği yüzünden seviye ±1 aralıkla yazılır (ör. "5 (beyaz referans yok: muhtemelen 4-6)").
+
+Ölçüme yalnızca 3. hücredeki saç maskesinin pikselleri girer (`goruntu_duzeltilmis[olcum_maskesi]`). `rengi_olc` ve `tonu_bul` fonksiyon olarak yazıldı, çünkü 6., 7., 9. ve 10. hücrelerde de kullanılıyor.
 
 ---
 
-## 6. Boya ile karşılaştırma
-`BOYA_RENGI` aynı yöntemle Lab'a çevrilir ve seviyesi bulunur. İki sayı hesaplanır:
-- **Seviye farkı:** boya seviyesi eksi saç seviyesi. Artı ise boya saçtan daha açıktır, eksi ise daha koyudur.
-- **ΔE (CIE76):** Lab uzayında iki renk arasındaki düz çizgi uzaklığı. Yaklaşık olarak 2'nin altı zor fark edilir, 10'un üstü açıkça farklı iki renktir.
-- Seviye farkı 0 ama ΔE büyükse iki renk aynı açıklıkta ama **tonları farklıdır** (örneğin boya daha turuncu, saç daha küllü).
+## 6. Hedef boya ile karşılaştırma ve olası sonuç
+**Hedef rengi bulma (`boya_rengini_bul`).** `BOYA_GORSELI` verilmediyse hedef renk `BOYA_RENGI`'dir. Verildiyse görsel okunur ve 3. hücredeki `sac_maskesi_bul` ile işlenir:
+- Görselde saçlı bir model varsa (boya kutularının çoğunda olduğu gibi) **modelin saçı** ölçülür.
+- Yoksa (renk kartı, kartela) görselin ortadaki yarısı alınır; **beyaz zemin** (her kanalı 235'ten açık pikseller), **ten, yüz ve giysi** pikselleri atılır; kalan renk ölçülür.
+- Görsel okunamazsa uyarı verilir ve `BOYA_RENGI` kullanılır.
 
-Program boyanın saçta gerçekte nasıl görüneceğini (kimya, saçın yapısı, bekleme süresi) tahmin etmez; yalnızca iki rengi karşılaştırır.
+Hedef rengin seviyesi ve tonu 5. hücredeki fonksiyonlarla bulunur. Sonra:
+- **Seviye farkı:** hedef seviye eksi saç seviyesi. Artı ise hedef saçtan daha açıktır.
+- **ΔE (CIE76):** Lab uzayında iki renk arasındaki düz çizgi uzaklığı. Yaklaşık olarak 2'nin altı zor fark edilir, 10'un üstü açıkça farklı iki renktir. Seviye farkı 0 ama ΔE büyükse fark **tondadır**.
+
+**Olası sonuç (`boyama_yorumu`).** Kuaförlerin kullandığı genel kurallar sırayla uygulanır ve "yaklaşık beklenen seviye" ile açıklama cümleleri döner:
+
+| Durum | Açıklama | Beklenen seviye |
+|---|---|---|
+| Hedef fantezi renk ve saç 8. seviyeden koyu | Fantezi renkler koyu saçta görünmez; önce 8-10. seviyeye açmak gerekir | Saç seviyesi |
+| Fark ≤ 0 (koyulaştırma) | Boyayla genellikle tek seferde olur; fark ≤ -3 ise "beklenenden koyu ve düz görünebilir" uyarısı | Hedef |
+| Açmak gerekiyor ve saç önceden boyalı | Boya eski boyayı açmaz; önce renk açıcı / boya sökücü gerekir | Saç seviyesi (yalnızca ton değişir) |
+| Fark 1-2 | Kalıcı boyalar genellikle 1-2 seviye açabilir | Hedef |
+| Fark 3-4 | Yüksek açıcı (high-lift) boya gerekir | Saç + 3 |
+| Fark ≥ 5 | Boya tek başına kapatamaz; önce açıcı (dekolorasyon), birden fazla seans olabilir | Saç + 3 |
+
+Ek olarak: saç açılıyorsa, açıldığı seviyede ortaya çıkan **doğal alt ton** (`ALT_PIGMENT`: koyu seviyelerde kırmızı, ortada turuncu, açıkta sarı) yazılır; saç gri/beyazsa "beyaz kapatma" özellikli boya önerilir. Her zaman "bu bir tahmindir" notu eklenir.
 
 ---
 
-## 7. Sentetik test (fotoğraf gerekmez)
+## 7. Renk önizlemesi (yalnızca saç)
+`saci_boya` fonksiyonu fotoğrafın yalnızca saçını hedef renge boyar:
+1. Görüntü Lab'a çevrilir.
+2. Her pikselin yeni rengi = **hedef renk + pikselin, saçın tipik renginden farkı**. Böylece saçın açık-koyu telleri, parlaklıkları ve dokusu korunur; yalnızca genel renk değişir. Açıklık farkları hedef açıklığa göre ölçeklenir (açık renkte parlak-koyu farkı da büyür; 0.5-3 kat arasında sınırlı).
+3. **Ağırlık maskesi:** saç maskesi Gauss bulanıklığıyla yumuşatılır (saç kenarı doğal geçsin); sonra vücut derisi, yüz (kaş, göz, sakal dahil), giysi ve aksesuar piksellerinin ağırlığı **sıfırlanır**. Yani bu pikseller hiçbir koşulda değişmez.
+4. Sonuç = eski renk × (1 − ağırlık) + yeni renk × ağırlık.
+
+İki önizleme gösterilir: **hedef renk saça uygulanırsa** ve **olası sonuç** (6. hücredeki beklenen seviyeye göre: hedefe ulaşılabiliyorsa hedef renk; saç açılamıyorsa aynı açıklıkta hedefin tonu; kısmen açılıyorsa beklenen seviyenin doğal rengi). Hücre, önizlemede rengi değişen yüz ve giysi pikseli sayısını yazar; tüm testlerde 0 çıktı.
+
+---
+
+## 8. Analiz raporu
+Tüm sonuçları tek bir görselde toplar:
+- **Üstte yan yana:** solda yüklenen fotoğraf, sağda program çıktısı (saç olası sonuca boyanmış hali). Saç bulunamadıysa sağda bölütleme kanıt görseli gösterilir.
+- **Altta solda renk kareleri:** şu anki saç, hedef renk, olası sonuç. `lab_rgb` fonksiyonu tek bir Lab rengini ekranda gösterilebilecek RGB'ye çevirir.
+- **Altta sağda analiz satırları:** seviye (aralıklı), ton, saç bölgesinin oranı, ölçüme giren yüz ve giysi pikseli, ışık düzeltmesi yapıldı mı, kişi sayısı, hedef renk ve kaynağı, fark ve ΔE, olası sonuç ve açıklamaları (`textwrap` ile satırlara bölünür).
+- Görsel `ciktilar/<fotoğraf adı>_analiz.png` olarak kaydedilir (`os.makedirs` klasörü yoksa oluşturur). Bu klasör GitHub'a gönderilmez, çünkü kişisel fotoğraf içerebilir.
+
+Yerleşim `fig.add_axes([sol, alt, genişlik, yükseklik])` ile 0-1 oranlarında elle verilir: iki görsel üstte, yazı alanı altta.
+
+---
+
+## 9. Sentetik test (fotoğraf gerekmez)
 Program, renkleri **bilinen** yapay görüntülerle denenir.
 
 Seviye tablosundaki 10 rengin her biriyle düz bir "saç" görüntüsü üretilir; sağ üst köşeye beyaz kağıt konur. Görüntüye 4 farklı ışık uygulanır ("normal" satırında ışık bozulması yoktur). Her ışıkta ölçüm iki kez yapılır: ışık düzeltmesi **kapalı** ve **açık** (beyaz kağıtla). Her ışık için 10 rengin kaçının seviyesinin tam doğru bulunduğu yazılır.
@@ -113,48 +166,18 @@ Sonuç (gerçek çıktı): normal 10/10 → 10/10, sarı 8/10 → 10/10, mavi 3/
 
 ---
 
-## Gerçek fotoğraf denemesi (18 Aralık 2026)
-Aynı kişinin siyah/çok koyu saçıyla, aynı odada floresan ışık altında 3 fotoğraf:
+## 10. Toplu test
+`fotograflar/` klasöründeki tüm jpg, jpeg, png ve webp dosyaları sırayla okunur; her biri için `sac_maskesi_bul` ile saç bulunur, `rengi_olc` ve `tonu_bul` ile ölçülür ve bir tablo satırı yazılır: dosya adı, kişi sayısı, saçın fotoğraftaki yüzdesi, ölçüme giren yüz pikseli (0 olmalı), seviye ve ton. Saç bulunamayan veya okunamayan dosyalar da tabloda belirtilir. Ayrıca her fotoğraf için bir **görsel kart** çizilir: ölçülen saç yarı saydam yeşille işaretlenir, başlıkta dosya adı, seviye ve ton yazar (en fazla 4 kart yan yana). Toplu testte ışık düzeltmesi yapılmaz (her fotoğrafın beyaz referansı farklıdır). Klasör boşsa bunu söyler.
 
-| Fotoğraf | Beyaz referans | L (açıklık) | Seviye |
-|---|---|---|---|
-| Tepeden çekim 1 | yok / yer fayansı | 28.8 / 31.5 | 3 / 3 |
-| Tepeden çekim 2 | yok / yer fayansı | 29.1 / 31.2 | 3 / 3 |
-| Selfie (alnın üstündeki saç) | yok / beyaz duvar | 5.7 / 6.7 | 1 / 1 |
+Hoca kendi fotoğraflarını `fotograflar/` klasörüne kopyalayıp notebook'u çalıştırarak hepsini birden deneyebilir.
 
-- Aynı koşulda çekilen iki fotoğraf neredeyse aynı sonucu verdi (tutarlı).
-- Tepeden çekimde tavan lambası saçın üstüne doğrudan vurduğu için saç parlak, mavimsi gri görünüyor ve sonuç 2 seviye açık çıkıyor. Selfie'deki sonuç (1) gözle görülen renge uyuyor.
-- Öneri: saçı önden veya yandan, tepeden gelen ışığın doğrudan vurmadığı bir yerde çek.
+---
 
-## Saç maskesiyle gerçek fotoğraf denemesi (19 Aralık 2026)
-Saç kutusuna hiç dokunulmadan (model saçı kendisi buldu):
+## Test sonuçları
+Tüm test sonuçları (sentetik test, gerçek fotoğraflar, zor durumlar, olası sonuç örnekleri) README'nin "Test sonuçları" bölümündedir. Geliştirme sırasında yapılan bazı ölçümler:
 
-| Fotoğraf | Bulunan saç (fotoğrafın %'si) | Ölçüme giren yüz derisi / giysi / arka plan pikseli | Seviye |
-|---|---|---|---|
-| Selfie (siyah saç, koyu kaş, siyah kulaklık, bej kazak) | %6.7 | 0 / 0 / 0 | 1 |
-| Tepeden çekim 1 | %63.2 | 0 / 0 / 0 | 3 |
-| Tepeden çekim 2 | %63.4 | 0 / 0 / 0 | 3 |
-| Örnek sentetik görüntü (insan yok) | saç bulunamadı → yedek kutu | – | 7 |
-
-Selfie'de bölge bazında kontrol: sol/sağ kaş, sol/sağ göz ve sakal-bıyık bölgelerinin %100'ü "yüz derisi", siyah kulaklık "diğer", kazak "giysi" sınıfına girdi; bu bölgelerde saç sayılan piksel oranı %0.0. Alnın üstündeki saç bölgesinin %99.8'i "saç" sınıfında.
-
-Tepeden çekimlerde maske doğru (saç) ama sonuç 3: tavan lambasının saç üstündeki parlaması saçı olduğundan açık gösteriyor; bu bir ölçüm/ışık sınırıdır, maske sınırı değildir.
-
-## Zor fotoğraf senaryoları (19 Aralık 2026)
-Rastgele fotoğraflarda programın davranışı (hiçbirinde program çökmedi):
-
-| Senaryo | Programın davranışı | Ölçüme giren yüz pikseli | Seviye |
-|---|---|---|---|
-| Selfie | Saç otomatik bulundu | 0 | 1 |
-| Tepeden saç fotoğrafı (yüz yok) | Saç bulundu (%61) | 0 | 3 (lamba parlaması) |
-| İki kişi yan yana | "2 kişi var" uyarısı; yalnızca büyük yüzün saçı ölçüldü (kanıt görselinde diğer kişinin saçı yeşil değil) | 0 | 1 |
-| Küçük fotoğraf (300×400) | Saç bulundu | 0 | 1 |
-| Siyah-beyaz fotoğraf | "Ton ölçülemez" uyarısı | 0 | 1 |
-| Aşırı parlak (pozlama ×6) | "Saçın %12'si aşırı parlak" uyarısı | 0 | 2 |
-| Saçın neredeyse görünmediği kırpılmış yüz | "Görünen saç çok az, güvenilir olmayabilir" uyarısı | 0 | 2 |
-| İnsan olmayan fotoğraf | "Saç bulunamadı, analiz yapılamadı"; sonraki hücreler atlandı | – | – |
-| Geçersiz A4 kutusu | Uyarı, ışık düzeltmesi yapılmadı | 0 | 1 |
-| Bozuk / olmayan dosya | Uyarı, örnek görüntüye geçildi | – | 7 |
-
-Not: İki kişi, küçük, siyah-beyaz, aşırı parlak ve kırpılmış senaryolar aynı selfie'den bilgisayarda üretildi; farklı saç renklerindeki (kahverengi, sarı, kızıl, gri) gerçek fotoğraflarla test henüz yapılmadı.
-
+- **Elle kutu ile ölçümün sorunu (ilk sürüm):** aynı selfie'de kutu yalnızca saçı kapsarsa seviye 1, alnı ve kaşları kapsarsa 6, yüzü kapsarsa 5 çıktı. Bu, saç maskesine geçilmesinin nedenidir.
+- **Bölge bazında kontrol (selfie):** kaşların, gözlerin ve sakal-bıyığın %100'ü "yüz derisi", siyah kulaklık "aksesuar", kazak "giysi" sınıfına girdi; bu bölgelerde saç sayılan piksel %0.0.
+- **Tepeden saç fotoğrafı:** maske doğru (saç), ancak tavan lambasının parlaması siyah saçı seviye 3 gösterdi; aynı koşulda çekilen iki fotoğraf neredeyse aynı sonucu verdi (L = 28.8 ve 29.1, tutarlı).
+- **Zor durumlar:** iki kişi, küçük, siyah-beyaz, aşırı parlak, saçı görünmeyen, insan olmayan fotoğraf, geçersiz kutu ve bozuk dosya; hiçbirinde program çökmedi (ayrıntı README'de).
+- **Yapay olarak boyanmış saç:** selfie'deki saç bilgisayarda açık kahve, kumral, sarı, kızıl, gri ve pembeye boyandığında model bu saçı "aksesuar" sınıfına koydu (yalnızca koyu kahve "saç" kaldı). Gerçek açık kumral/sarı saçlı fotoğrafta ise saç doğru bulundu. Kızıl ve gri saç gerçek fotoğrafla test edilmedi.

@@ -1,0 +1,36 @@
+===== Hücre 1 =====
+===== Hücre 2 =====
+Fotoğraf: ornek/ornek_sac.png  (800 x 600 piksel)
+===== Hücre 3 =====
+UYARI: Model yeterli saç bulamadı; elle verilen SAC_KUTUSU kullanılıyor.
+Ölçüme giren yüz derisi (kaş, göz, sakal dahil) pikseli: 0
+Ölçüme giren giysi pikseli: 0
+Ölçüme giren arka plan pikseli: 96000
+===== Hücre 4 =====
+Beyaz referansa göre ışık düzeltmesi yapıldı.
+===== Hücre 5 =====
+Saç seviyesi: 7  (1 = siyah, 10 = açık sarı)
+Saç tonu: doğal   (Lab: L = 56.3, a = 9.9, b = 30.7)
+===== Hücre 6 =====
+Hedef renk (BOYA_RENGI ayarından): seviye 7, ton: altın / sıcak
+Saç: seviye 7, ton: doğal
+Fark: +0 seviye, ΔE = 13.5
+Hedef renk ile saç aynı seviyede.
+
+Olası sonuç: yaklaşık 7. seviye
+ - Hedef renk saçından koyu veya aynı seviyede: koyulaştırma boyayla genellikle tek seferde olur.
+ - Bu bir tahmindir: gerçek sonuç boyanın markasına, oksidan oranına, bekleme süresine ve saçın yapısına bağlıdır.
+===== Hücre 7 =====
+Önizlemede rengi değişen yüz derisi (kaş, göz dahil) pikseli: 0
+Önizlemede rengi değişen giysi pikseli: 0
+===== Hücre 8 =====
+Rapor kaydedildi: ciktilar/ornek_sac_analiz.png
+===== Hücre 9 =====
+normal ışık | doğru seviye: düzeltme kapalı 10/10, açık 10/10
+sarı   ışık | doğru seviye: düzeltme kapalı 8/10, açık 10/10
+mavi   ışık | doğru seviye: düzeltme kapalı 3/10, açık 10/10
+loş    ışık | doğru seviye: düzeltme kapalı 1/10, açık 10/10
+===== Hücre 10 =====
+Dosya                        Kişi  Saç %  Yüz px Seviye  Ton / Not
+test1_koyu_sac_sakal.jpg        1    1.0       0      1  siyah / çok koyu (ton ayırt edilemez)
+test2_sari_kisa_sac.jpg         1    3.3       0      5  doğal
