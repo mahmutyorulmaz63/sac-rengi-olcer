@@ -1,5 +1,6 @@
 ===== Hücre 1 =====
 ===== Hücre 2 =====
+Not: 'fotograflar/foto.jpg' bulunamadı. Kendi fotoğrafını 'fotograflar' klasörüne koyup adını 1. hücredeki FOTOGRAF satırına yaz. Şimdilik örnek görüntü gösteriliyor.
 Fotoğraf: ornek/ornek_sac.png  (800 x 600 piksel)
 ===== Hücre 3 =====
 UYARI: Model yeterli saç bulamadı; elle verilen SAC_KUTUSU kullanılıyor.
@@ -11,9 +12,9 @@ Beyaz referansa göre ışık düzeltmesi yapıldı.
 ===== Hücre 5 =====
 Saç seviyesi: 7  (1 = siyah, 10 = açık sarı)
 Saç tonu: doğal   (Lab: L = 56.3, a = 9.9, b = 30.7)
+Not: Saçın üst kısmı 4. seviye, uçları 7. seviye; renk eşit dağılmamış (uzamış dip, ombre veya güneşte açılma olabilir). Yukarıdaki seviye tüm saçın ortancasıdır; boyamada dip ve uçlar ayrı ele alınabilir.
 ===== Hücre 6 =====
 Hedef renk ('ornek/ornek_boya.png' görselinden, görselin ortasındaki renkten): seviye 6, ton: kızıl / bakır
-Saç: seviye 7, ton: doğal
 Fark: -1 seviye, ΔE = 21.1
 Hedef renk, saçından 1 seviye daha koyu.
 
@@ -28,9 +29,5 @@ Rapor kaydedildi: ciktilar/ornek_sac_analiz.png
 ===== Hücre 9 =====
 normal ışık | doğru seviye: düzeltme kapalı 10/10, açık 10/10
 sarı   ışık | doğru seviye: düzeltme kapalı 8/10, açık 10/10
-mavi   ışık | doğru seviye: düzeltme kapalı 3/10, açık 10/10
+mavi   ışık | doğru seviye: düzeltme kapalı 4/10, açık 10/10
 loş    ışık | doğru seviye: düzeltme kapalı 1/10, açık 10/10
-===== Hücre 10 =====
-Dosya                        Kişi  Saç %  Yüz px Seviye  Ton / Not
-test1_koyu_sac_sakal.jpg        1    1.0       0      1  siyah / çok koyu (ton ayırt edilemez)
-test2_sari_kisa_sac.jpg         1    3.3       0      5  doğal

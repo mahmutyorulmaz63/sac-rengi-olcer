@@ -17,7 +17,7 @@
 - **Demo:** siyah saç + siyah sakal + siyah kaş portresi → kanıt görseli + "ölçüme giren yüz pikseli: 0".
 
 **4. Ölçüm: seviye ve ton (1 dk)**
-- Beyaz referansla ışık düzeltmesi (beyaz dengesi).
+- Beyaz kağıt otomatik bulunur (eşikleme + kontur + 4 köşe) ve ışık ona göre düzeltilir (beyaz dengesi).
 - Lab renk uzayı + medyan → seviye (1-10) ve ton (siyah, doğal, küllü, altın, kızıl, gri, fantezi).
 
 **5. Hedef renk, olası sonuç, önizleme (1,5 dk)**
@@ -27,11 +27,11 @@
 
 **6. Testler (1 dk)**
 - Sentetik test: loş ışıkta düzeltme kapalı 1/10 → açık 10/10.
-- Gerçek fotoğraflar: siyah saç doğru (1), açık kumral 5 (gözle 6-7), tepe lambası altında 3 (parlama).
+- Gerçek fotoğraflar (10): siyah, kızıl, gri, beyaz, açık sarı ve belden uzun saçın hepsinde saç bulundu, yüz pikseli 0; siyah 1-2, gri 7, beyaz ve açık sarı 9; orta tonlar 1-2 seviye koyu (kumral 5, kızıl 5); tepe lambası altında siyah saç 3 (parlama).
 - Zor durumlar: iki kişi, siyah-beyaz, aşırı parlak, saç yok, bozuk dosya → hiçbirinde çökme yok.
 
 **7. Sınırlar ve sonuç (30 sn)**
-- Kızıl/gri saç gerçek fotoğrafla test edilmedi; beyaz referans yoksa ±1-2 seviye; olası sonuç bir tahmin.
+- Test seti küçük (10 gerçek fotoğraf); beyaz referans yoksa ±1-2 seviye; olası sonuç bir tahmin.
 - Sonuç: hocanın şartı sağlandı ve her çalıştırmada sayıyla kanıtlanıyor.
 
 ## Canlı demo sırası
@@ -41,7 +41,6 @@
 3. `BOYA_GORSELI = "ornek/ornek_boya.png"` → 6-7. hücreler (görselden renk).
 4. `ONCEDEN_BOYALI = True` ve açık bir hedef → "boya boyayı açmaz" açıklaması.
 5. 8. hücre: analiz raporu (yan yana fotoğraf + altta analizler), `ciktilar/` klasöründeki PNG.
-6. 10. hücre: toplu test tablosu ve görsel kartlar.
 
 ## Hoca sorabilir — kısa cevaplar
 
@@ -66,6 +65,15 @@ OpenCV'ye 0-255 tam sayı verilirse L'yi de 0-255'e sıkıştırır; 0-1 ondalı
 **Işık düzeltmesi nasıl çalışıyor? Ne zaman hatalı olur?**
 Beyaz kağıdın gerçekte beyaz olduğunu biliyoruz; fotoğraftaki ortalama rengini bulup her kanalı kağıt 255 olacak şekilde çarpıyoruz. Kağıt "patlamışsa" (255'e doymuşsa) veya kağıt kutusu yanlışsa düzeltme bozulur. Kağıt yoksa düzeltme yapılmaz; sonuç ±1-2 seviye kayabilir.
 
+**Beyaz referans yoksa ne yapıyorsunuz? Otomatik bulamaz mısınız?**
+Fotoğrafta beyaz bir A4 kağıt varsa program onu otomatik buluyor: eşikleme + kontur bulma + 4 köşe kontrolü (klasik görüntü işleme). Kağıt olmayan 7 fotoğrafta hiç yanlış kağıt bulmadı; kağıtlı ve loş ışıklı fotoğrafta seviyeyi 5'ten 9'a (doğru değere) düzeltti. Kağıt yoksa seviyeyi ±1 aralıkla veriyoruz; 7 test fotoğrafının 7'sinde gözle tahmin edilen seviye bu aralıkta. Otomatik beyaz referansı (arka plandaki açık, renksiz pikseller) denedik: hiçbir fotoğrafı iyileştirmedi, ikisini bozdu, açık mavi arka planı beyaz sandı; bu yüzden eklemedik.
+
+**Tepeden gelen ışık ne olacak?**
+Parlamayı düzeltemiyoruz ama algılıyoruz: saç orta açıklıkta ama renksizse ya da üstü altından belirgin açıksa "tepeden ışık parlaması olabilir, fotoğrafı önden gelen yumuşak ışıkta tekrar çek" uyarısı veriyoruz. Gerçek 7 fotoğrafta yanlış alarm yok; yapay parlamalı 3 fotoğrafın 3'ünde uyarı çıktı.
+
+**Bilgisayarımda mediapipe yoksa ne olur?**
+Program durmaz: "pip install mediapipe" komutunu gösteren bir uyarı verir ve saçı elle verilen kutuyla ölçer. Projeyi temiz bir ortamda sıfırdan kurup hem mediapipe'siz hem tam kurulumla test ettik; ikisi de hatasız.
+
 **Gray-world'ü neden kullanmadınız?**
 Denedik: saç kareyi kapladığında "ortalama gri olmalı" varsayımı yanlış; örnek görüntüde doğru seviye 7 iken gray-world 5, düzeltmesiz 6 buldu. Sonucu bozduğu için çıkardık.
 
@@ -88,7 +96,7 @@ Her pikselin yeni rengi = hedef renk + o pikselin saçın tipik renginden farkı
 Projede seçilmiş, siyahtan açık sarıya 10 yaklaşık referans renk. Bir boya markasının resmi standardı değil; raporda ve README'de bunu açıkça yazdık.
 
 **Hangi durumda program yanlış sonuç verir?**
-Güçlü tepe ışığı (siyah saçı 2 seviye açık gösterdi), beyaz referans olmaması, filtreli veya düzenlenmiş fotoğraflar, kızıl/gri saç (gerçek fotoğrafla test edilmedi), çok koyu saçı çok açık renge çeviren önizleme.
+Güçlü tepe ışığı (siyah saçı 2 seviye açık gösterdi), beyaz referans olmaması, filtreli veya düzenlenmiş fotoğraflar, şapka/gözlük/kalabalık ve düşük ışıklı fotoğraflar (test edilmedi), çok koyu saçı çok açık renge çeviren önizleme.
 
 **Neden notebook'ta açıklama yok?**
 Notebook'ta yalnızca kod var; açıklamalar `docs/hucre_aciklamalari.md` dosyasında, her satırın açıklaması `docs/satir_aciklama.md` dosyasında.
