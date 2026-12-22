@@ -354,9 +354,9 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 311 | `def lab_rgb(lab):` | Tek bir Lab rengini ekranda gösterilebilir RGB'ye çeviren fonksiyonu tanımlar. |
 | 312 | `    return np.clip(cv2.cvtColor(np.array([[lab]], dtype=np.float32), cv2.COLOR_LAB2RGB)[0, 0], 0, 1)` | Tek bir Lab rengini 0-1 RGB'ye çevir (renk kareleri için). |
 | 313 | `if analiz_var:` | Analiz yapılabiliyorsa (saç bulunduysa) aşağıdaki satırlar çalışır. |
-| 314 | `    satirlar = [f"SAÇ: seviye {seviye_araligi}   \|   ton: {sac_tonu}",` | ? |
-| 315 | `                f"Saç bölgesi: fotoğrafın %{100 * olcum_maskesi.mean():.1f}'i   \|   ölçüme giren yüz pikseli: {np.sum(olcum_maskesi & (siniflar == 3))}, giysi pikseli: {np.sum(olcum_maskesi & (siniflar == 4))}",` | ? |
-| 316 | `                f"Işık düzeltmesi: {'yapıldı (beyaz referans)' if isik_duzeltildi else 'yapılmadı (beyaz referans yok)'}   \|   kişi sayısı: {max(kisi_sayisi, 1)}"]` | ? |
+| 314 | `    satirlar = [f"SAÇ: seviye {seviye_araligi}   \|   ton: {sac_tonu}",` |Rapor satırları listesini başlatır; ilk satır saç seviyesi ve tonu. |
+| 315 | `                f"Saç bölgesi: fotoğrafın %{100 * olcum_maskesi.mean():.1f}'i   \|   ölçüme giren yüz pikseli: {np.sum(olcum_maskesi & (siniflar == 3))}, giysi pikseli: {np.sum(olcum_maskesi & (siniflar == 4))}",` |İkinci satır: saç bölgesinin oranı, ölçüme giren yüz ve giysi pikseli. |
+| 316 | `                f"Işık düzeltmesi: {'yapıldı (beyaz referans)' if isik_duzeltildi else 'yapılmadı (beyaz referans yok)'}   \|   kişi sayısı: {max(kisi_sayisi, 1)}"]` |Üçüncü satır: ışık düzeltmesi yapıldı mı, kişi sayısı; listeyi kapatır. |
 | 317 | `    if parlama_suphesi:` | Parlama şüphesi varsa kullanıcıya uyarı yazılır / rapora uyarı satırı eklenir. |
 | 318 | `        satirlar.append("UYARI: Tepeden ışık parlaması olabilir; seviye yüksek çıkmış olabilir. Fotoğrafı önden gelen yumuşak ışıkta tekrar çek.")` | Raporun yazı kısmına bu satırı ekler. |
 | 319 | `    if renk_esit_degil:` | Saçın üstü ile uçları arasında 2+ seviye fark varsa not yazılır. |
@@ -369,17 +369,17 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 326 | `    cikti_resmi = olasi` | Sağdaki görsel: olası sonuç önizlemesi. |
 | 327 | `    cikti_basligi = f"Program çıktısı: olası sonuç (~{beklenen_seviye}. seviye)"` | Sağdaki görselin başlığını yazar. |
 | 328 | `else:` | Yukarıdaki koşullar sağlanmazsa aşağıdaki satırlar çalışır. |
-| 329 | `    satirlar = ["SONUÇ: Fotoğrafta saç bulunamadı; analiz yapılamadı."]` | ? |
+| 329 | `    satirlar = ["SONUÇ: Fotoğrafta saç bulunamadı; analiz yapılamadı."]` |Saç yoksa raporda yalnızca bu satır yazar. |
 | 330 | `    cikti_resmi = kanit` | Saç yoksa sağda bölütleme kanıtı gösterilir. |
 | 331 | `    cikti_basligi = "Program çıktısı: bölütleme (saç bulunamadı)"` | Saç bulunamadığında sağdaki görselin başlığını yazar. |
 | 332 | `fig = plt.figure(figsize=(14, 10))` | Rapor için 14×10 inç büyüklüğünde bir çizim alanı açar. |
 | 333 | `for sol_kenar, resim, baslik in [(0.02, goruntu, "Yüklenen fotoğraf"), (0.51, cikti_resmi, cikti_basligi)]:` | Üstte yan yana iki fotoğraf. |
 | 334 | `    eksen = fig.add_axes([sol_kenar, 0.42, 0.47, 0.48])` | Konum: sol, alt, genişlik, yükseklik (0-1). |
-| 335 | `    eksen.imshow(resim)` | ? |
-| 336 | `    eksen.set_title(baslik)` | ? |
+| 335 | `    eksen.imshow(resim)` |Fotoğrafı bu alana çizer. |
+| 336 | `    eksen.set_title(baslik)` |Fotoğrafın başlığını yazar. |
 | 337 | `    eksen.axis("off")` | Alanın eksen çizgilerini ve sayılarını gizler. |
 | 338 | `alt = fig.add_axes([0.02, 0.0, 0.96, 0.40])` | Altta renk kareleri ve yazılar. |
-| 339 | `alt.axis("off")` | ? |
+| 339 | `alt.axis("off")` |Alt alanın eksen çizgilerini gizler. |
 | 340 | `if analiz_var:` | Analiz yapılabiliyorsa (saç bulunduysa) aşağıdaki satırlar çalışır. |
 | 341 | `    for sira, (lab, etiket) in enumerate([(sac_lab, "Şu anki saç"), (hedef_lab, "Hedef renk"), (olasi_lab, "Olası sonuç")]):` | Üç rengi (şu anki, hedef, olası) adlarıyla sırayla dolaşır. |
 | 342 | `        alt.add_patch(Rectangle((0.01 + 0.12 * sira, 0.65), 0.10, 0.28, color=lab_rgb(lab)))` | Solda renk karesi. |

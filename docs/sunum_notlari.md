@@ -98,7 +98,7 @@ Kuaförlerin genel kurallarıyla: kalıcı boya 1-2 seviye açar, 3-4 seviye iç
 Ağırlık maskesinde yüz, vücut derisi, giysi ve aksesuar piksellerini sıfırlıyoruz; sonra önizlemede rengi değişen yüz ve giysi pikselini sayıyoruz: 0.
 
 **Önizlemede saçın dokusu nasıl korunuyor?**
-Her pikselin yeni rengi = hedef renk + o pikselin saçın tipik renginden farkı. Yani açık ve koyu teller, parlamalar aynı oranda korunuyor; sadece genel renk değişiyor.
+Her pikselin yeni rengi = hedef renk + o pikselin saçın tipik renginden farkı. Yani açık ve koyu teller korunuyor, genel renk değişiyor. Doğal dursun diye aşırı parlak telleri yumuşatıyor, gölgedeki telleri daha soluk boyuyoruz.
 
 **Seviye tablosu nereden?**
 Projede seçilmiş, siyahtan açık sarıya 10 yaklaşık referans renk. Bir boya markasının resmi standardı değil; raporda ve README'de bunu açıkça yazdık.

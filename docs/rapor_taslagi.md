@@ -40,7 +40,7 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 10. **Canlılık (chroma) ve renk açısı (hue):** C = √(a² + b²), h = atan2(b, a); saçın tonunu (siyah, doğal, küllü, altın, kızıl/bakır, gri/beyaz, fantezi) belirler.
 11. **ΔE (CIE76):** Lab'da iki renk arasındaki Öklid uzaklığı; mevcut saç ile hedef renk arasındaki farkın büyüklüğü.
 12. **Kural tabanlı çıkarım:** Kuaförlerin genel kurallarıyla (boyanın açabileceği seviye, açıcı gereksinimi, boyalı saç, alt pigment) olası sonucu açıklar.
-13. **Lab uzayında renk aktarımı ve alfa karışımı:** Saçın dokusunu koruyarak yalnızca saç piksellerinin rengini değiştirir; yüz ve giysi pikselleri değişmez.
+13. **Lab uzayında renk aktarımı ve alfa karışımı:** Saçın dokusunu koruyarak yalnızca saç piksellerinin rengini değiştirir; yüz ve giysi pikselleri değişmez. Aşırı parlak teller yumuşatılır ve gölgedeki teller daha soluk boyanır; böylece sonuç daha doğal görünür.
 14. **Uzaklık dönüşümü (distance transform):** Her saç pikselinin kenara uzaklığını bulur; önizlemede kenardaki parlak hâleyi azaltmak için kullanılır.
 15. **Bölgesel karşılaştırma:** Saçın üst ve alt üçte biri ayrı ölçülür; tepe ışığı parlaması ve dip/uç renk farkı buradan anlaşılır.
 
@@ -66,7 +66,7 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 | 19 Aralık | Hocanın "yalnızca saç" şartı: elle kutunun yetersiz olduğu ölçüldü (aynı selfie'de kutuya göre seviye 1-6 arası değişti); MediaPipe bölütleme modeline geçildi; kanıt görseli; birden fazla kişi, saç bulunamaması, siyah-beyaz ve aşırı parlak fotoğraf durumları | Commit 2 |
 | 19-20 Aralık | Ton analizi, boya görseli, kural tabanlı olası sonuç açıklaması, yalnızca saçı boyayan önizleme, toplu test, belgeler | Commit 3 (20 Aralık) |
 | 21 Aralık | Türkçe renk adları, Türkçe karakterli dosya yolları, hazır dosya adı (`foto.jpg`), dip/uç farkı notu, parlama uyarısındaki yanlış alarmın giderilmesi, önizlemede kenar hâlesinin azaltılması, toplu test hücresinin çıkarılması ve kodun kısaltılması | Commit 4 |
-| 22 Aralık | İnce saç uçlarının yakalanması, kanıt görselinde ölçülmeyen kenarın sarı gösterilmesi, zor durum testleri, rapor ve sunum | Commit 5 |
+| 22 Aralık | İnce saç uçlarının yakalanması, kanıt görselinde ölçülmeyen kenarın sarı gösterilmesi, tekrar eden kodların kaldırılması, önizlemenin daha doğal hâle getirilmesi, zor durum testleri, rapor ve sunum | Commit 5-8 |
 
 Geliştirme sırasında denenip **çıkarılan** yöntemler ve nedenleri:
 - **Gray-world beyaz dengesi:** saç kareyi kapladığında sonucu bozdu (örnek görüntüde doğru seviye 7; gray-world 5, düzeltmesiz 6).
