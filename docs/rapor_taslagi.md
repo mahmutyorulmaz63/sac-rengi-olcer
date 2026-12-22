@@ -48,7 +48,7 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 
 [Ekran görüntüsü: akış şeması — isteğe bağlı]
 
-1. **Ayarlar** (1. hücre): fotoğraf (hazır ad: `foto.jpg`), hedef renk (20 Türkçe renk adından biri, RGB veya görsel), beyaz referans ve "önceden boyalı" bilgisi girilir.
+1. **Ayarlar** (1. hücre): fotoğraf (hazır ad: `foto.jpg`), hedef renk (26 Türkçe renk adından biri, RGB veya görsel), beyaz referans ve "önceden boyalı" bilgisi girilir.
 2. **Yükleme** (2. hücre): fotoğraf okunur; okunamazsa uyarı verilip örnek görüntüye geçilir. Tanınmayan renk adında geçerli adlar listelenir ve karamel kullanılır.
 3. **Saç maskesi** (3. hücre): model pikselleri sınıflandırır, saç maskesi temizlenir, ana kişi seçilir, saç yoksa analiz durdurulur. Kanıt görseli ve "ölçüme giren yüz/giysi/arka plan pikseli" sayıları yazdırılır.
 4. **Işık düzeltmesi** (4. hücre): beyaz referans varsa beyaz dengesi yapılır.
@@ -66,7 +66,7 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 | 19 Aralık | Hocanın "yalnızca saç" şartı: elle kutunun yetersiz olduğu ölçüldü (aynı selfie'de kutuya göre seviye 1-6 arası değişti); MediaPipe bölütleme modeline geçildi; kanıt görseli; birden fazla kişi, saç bulunamaması, siyah-beyaz ve aşırı parlak fotoğraf durumları | Commit 2 |
 | 19-20 Aralık | Ton analizi, boya görseli, kural tabanlı olası sonuç açıklaması, yalnızca saçı boyayan önizleme, toplu test, belgeler | Commit 3 (20 Aralık) |
 | 21 Aralık | Türkçe renk adları, Türkçe karakterli dosya yolları, hazır dosya adı (`foto.jpg`), dip/uç farkı notu, parlama uyarısındaki yanlış alarmın giderilmesi, önizlemede kenar hâlesinin azaltılması, toplu test hücresinin çıkarılması ve kodun kısaltılması | Commit 4 |
-| 22 Aralık | İnce saç uçlarının yakalanması, kanıt görselinde ölçülmeyen kenarın sarı gösterilmesi, tekrar eden kodların kaldırılması, önizlemenin daha doğal hâle getirilmesi, zor durum testleri, rapor ve sunum | Commit 5-8 |
+| 22 Aralık | İnce saç uçlarının yakalanması, kanıt görselinde ölçülmeyen kenarın sarı gösterilmesi, tekrar eden kodların kaldırılması, önizlemenin daha doğal hâle getirilmesi, açık ve koyu fantezi renk adları, zor durum testleri, rapor ve sunum | Commit 5-9 |
 
 Geliştirme sırasında denenip **çıkarılan** yöntemler ve nedenleri:
 - **Gray-world beyaz dengesi:** saç kareyi kapladığında sonucu bozdu (örnek görüntüde doğru seviye 7; gray-world 5, düzeltmesiz 6).
