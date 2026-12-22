@@ -16,7 +16,6 @@ Not: Saçın üst kısmı 4. seviye, uçları 7. seviye; renk eşit dağılmamı
 ===== Hücre 6 =====
 Hedef renk (BOYA_RENGI ayarından): seviye 7, ton: altın / sıcak
 Fark: +0 seviye, ΔE = 13.5
-Hedef renk ile saç aynı seviyede.
 
 Olası sonuç: yaklaşık 7. seviye
  - Hedef renk saçından koyu veya aynı seviyede: koyulaştırma boyayla genellikle tek seferde olur.
