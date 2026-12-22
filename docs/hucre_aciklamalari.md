@@ -47,19 +47,19 @@ Hocanın şartı: sistem fotoğraftaki kişinin **yalnızca saçını** analiz e
 
 **Çözüm:** Google MediaPipe'ın hazır, eğitilmiş "Selfie Multiclass" bölütleme modeli. Model renge değil **şekle ve konuma** bakarak her pikseli 6 sınıftan birine ayırır: 0 arka plan, 1 saç, 2 vücut derisi, 3 yüz derisi (kaş, göz, sakal dahil), 4 giysi, 5 diğer (kulaklık, gözlük gibi aksesuarlar). Model bilgileri ve lisansı (Apache 2.0): `modeller/README.md`.
 
-`mediapipe` kurulu değilse veya model dosyası yoksa (`MEDIAPIPE_VAR`, `os.path.isfile`) model yüklenmez, `bolutleyici = None` kalır ve uyarı verilir; bu durumda `sac_maskesi_bul` boş bir maske döndürür ve program yalnızca elle verilen `SAC_KUTUSU` ile çalışır (hata vermeden). Model bir kez yüklenir ve bütün iş `sac_maskesi_bul(resim)` fonksiyonunda yapılır; aynı fonksiyon 6. hücrede (boya görselindeki modelin saçı) ve 10. hücrede (toplu test) de kullanılır. Fonksiyon dört şey döndürür: ölçüm maskesi, saç maskesi, piksel sınıfları ve kişi sayısı.
+`mediapipe` kurulu değilse veya model dosyası yoksa (`MEDIAPIPE_VAR`, `os.path.isfile`) model yüklenmez, `bolutleyici = None` kalır ve uyarı verilir; bu durumda `sac_maskesi_bul` boş bir maske döndürür ve program yalnızca elle verilen `SAC_KUTUSU` ile çalışır (hata vermeden). Model bir kez yüklenir ve bütün iş `sac_maskesi_bul(resim)` fonksiyonunda yapılır; aynı fonksiyon 6. hücrede (boya görselindeki modelin saçı) de kullanılır. Fonksiyon dört şey döndürür: ölçüm maskesi, saç maskesi, piksel sınıfları ve kişi sayısı.
 
 **Adımlar:**
 1. Model dosyası bayt olarak okunur (`open(..., "rb")`); böylece Türkçe karakterli klasör yollarında da çalışır.
 2. Model fotoğrafı bölütler; sonuç her piksel için bir sınıf numarasıdır (`siniflar`).
-3. Yalnızca sınıfı 1 (saç) olan pikseller seçilir → **saç maskesi** (1 = saç, 0 = değil).
-4. **Morfolojik açma** (`MORPH_OPEN`): maskedeki küçük, tek tük gürültü noktalarını siler. Çekirdek boyutu fotoğrafın kısa kenarının %1'idir; böylece küçük ve büyük fotoğraflarda aynı oranda temizlik yapılır.
+3. Modelin saç olasılığı (`confidence_masks[1]`) %15'ten yüksek olan pikseller seçilir → **saç maskesi** (1 = saç, 0 = değil). Ten, yüz, giysi ve aksesuar sınıfındaki pikseller alınmaz (`siniflar < 2`). Düşük eşik, modelin emin olamadığı ince uçları da yakalar.
+4. **Morfolojik açma** (`MORPH_OPEN`): maskedeki küçük, tek tük gürültü noktalarını siler. Çekirdek 3x3'tür; daha büyük çekirdek ince saç uçlarını da siliyordu.
 5. **Birden fazla kişi:** yüz derisi parçaları sayılır (`connectedComponentsWithStats`). En büyük yüzün en az %10'u kadar olan parçalar ayrı kişi sayılır (daha küçük parçalar parlama/gölge yüzünden bölünmüş aynı yüzdür). Birden fazla kişi varsa saç maskesi bağlantılı parçalara bölünür ve yalnızca **ana kişinin (en büyük yüzün) yüzüne değen** saç parçaları tutulur; diğer kişilerin saçı ölçülmez.
-6. **Aşındırma** (`erode`, çekirdeğin 3 katı): maskenin kenarlarını içeri çeker. Saç kenarındaki tek tek teller arka planla karışık renkte olduğu için ölçüme alınmaz.
+6. **Ölçüm maskesi:** yalnızca sınıfı kesin olarak 1 (saç) olan pikseller alınır (`sac & (siniflar == 1)`), sonra **aşındırma** (`erode`, fotoğrafın kısa kenarının yaklaşık %3'ü) maskenin kenarlarını içeri çeker. Saç kenarındaki tek tek teller arka planla karışık renkte olduğu için ölçüme alınmaz.
 7. **Saç var mı?** Ölçülecek saç `MIN_SAC_PIKSELI`'nden (500 piksel) azsa: `SAC_KUTUSU` verilmişse o kullanılır; verilmemişse "saç bulunamadı" denir ve analiz durur (`analiz_var = False`; sonraki hücreler hata vermeden atlanır). Saç fotoğrafın %0.5'inden azsa "sonuç güvenilir olmayabilir" uyarısı verilir.
 8. **Aşırı parlaklık:** saç piksellerinin %10'undan fazlası beyaza doymuşsa (flaş, güçlü ışık) "sonuç açık çıkabilir" uyarısı verilir.
 
-**Teknik kanıt:** Hücre, ölçüme giren piksellerden kaçının "yüz derisi (kaş, göz, sakal dahil)", "giysi" ve "arka plan" sınıfında olduğunu sayar ve yazar; model saç bulduğunda üçü de **0** çıkar. Ayrıca fotoğrafın yanına renkli kanıt görseli çizilir: yeşil = ölçülen saç, turuncu = yüz, mavi = giysi.
+**Teknik kanıt:** Hücre, ölçüme giren piksellerden kaçının "yüz derisi (kaş, göz, sakal dahil)", "giysi" ve "arka plan" sınıfında olduğunu sayar ve yazar; model saç bulduğunda üçü de **0** çıkar. Ayrıca fotoğrafın yanına renkli kanıt görseli çizilir: yeşil = ölçülen saç, sarı = saç olarak bulunan ama ölçüme katılmayan kenar ve uçlar, turuncu = yüz, mavi = giysi.
 
 ---
 
@@ -108,7 +108,7 @@ Saç bulunamadıysa (`analiz_var = False`) bu hücre ve 6. hücre ölçüm yapma
 - **Tepeden ışık parlaması kontrolü:** Tepe lambası saçın üstünü parlatıp saçı olduğundan açık ve gri gösterir. İki belirtiye bakılır: (1) saç orta açıklıkta (20 ≤ L < 45) ama renksiz (canlılık < 8) — doğal siyah/kahve saç bu açıklıkta sıcak tondadır (alt sınır önce 15'ti; L = 15.7 ölçülen doğal koyu saçlı bir fotoğrafta yanlış alarm verdiği için 20'ye çıkarıldı, parlamalı örnekler L = 22-29); (2) saçın üst üçte birinin açıklığı alt üçte birinden 8'den fazla (gri/beyaz saç hariç; beyaz saçın üstü doğal olarak da açık görünebilir). Saç piksellerinin satır numaraları `np.nonzero(olcum_maskesi)[0]` ile alınır; üst ve alt üçte bir `np.percentile` ile ayrılır. Şüphe varsa kullanıcıdan fotoğrafı önden gelen yumuşak ışıkta, flaşsız tekrar çekmesi istenir; uyarı analiz raporuna da yazılır. Kontrol parlamayı düzeltmez, yalnızca uyarır.
 - **Dip / uç farkı:** Aynı üst ve alt üçte birlik bölgelerin seviyesi ayrıca ölçülür (`rengi_olc`). Aralarında 2 veya daha fazla seviye fark varsa (ve parlama şüphesi yoksa) "renk eşit dağılmamış: uzamış dip, ombre veya güneşte açılma olabilir" notu yazılır ve rapora eklenir. Ana seviye yine tüm saçın ortancasıdır. Test: 8 gerçek fotoğraftan yalnızca uzun siyah saçta (üst 1, uçlar 3) not çıktı; örnek sentetik görüntüde de (üst 4, alt 7) çıkıyor.
 
-Ölçüme yalnızca 3. hücredeki saç maskesinin pikselleri girer (`goruntu_duzeltilmis[olcum_maskesi]`). `rengi_olc` ve `tonu_bul` fonksiyon olarak yazıldı, çünkü 6., 7., 9. ve 10. hücrelerde de kullanılıyor.
+Ölçüme yalnızca 3. hücredeki saç maskesinin pikselleri girer (`goruntu_duzeltilmis[olcum_maskesi]`). `rengi_olc` ve `tonu_bul` fonksiyon olarak yazıldı, çünkü sonraki hücrelerde de kullanılıyor.
 
 ---
 
@@ -141,7 +141,7 @@ Ek olarak: saç açılıyorsa, açıldığı seviyede ortaya çıkan **doğal al
 `saci_boya` fonksiyonu fotoğrafın yalnızca saçını hedef renge boyar:
 1. Görüntü Lab'a çevrilir.
 2. Her pikselin yeni rengi = **hedef renk + pikselin, saçın tipik renginden farkı**. Böylece saçın açık-koyu telleri, parlaklıkları ve dokusu korunur; yalnızca genel renk değişir. Açıklık farkları hedef açıklığa göre ölçeklenir (açık renkte parlak-koyu farkı da büyür; 0.5-3 kat arasında sınırlı). **Kenar düzeltmesi:** saç kenarına yakın piksellerde bu fark azaltılır (`cv2.distanceTransform` ile her pikselin kenara uzaklığı ölçülür; kenarda 0, birkaç piksel içeride 1). Önceki sürümde kenardaki ten/arka plan karışımı pikseller çok açılıp saçın çevresinde parlak bir hâle oluşturuyordu; şimdi kenar pikselleri düz hedef rengini alır.
-3. **Ağırlık maskesi:** saç maskesi birkaç piksel genişletilir (`cv2.dilate`; kenarda eski renkte tel kalıntısı kalmasın) ve Gauss bulanıklığıyla yumuşatılır (saç kenarı doğal geçsin); sonra vücut derisi, yüz (kaş, göz, sakal dahil), giysi ve aksesuar piksellerinin ağırlığı **sıfırlanır**. Yani bu pikseller hiçbir koşulda değişmez.
+3. **Ağırlık maskesi:** saç maskesi birkaç piksel genişletilir (`cv2.dilate`; kenarda eski renkte tel kalıntısı kalmasın) ve Gauss bulanıklığıyla yumuşatılır (saç kenarı doğal geçsin); sonra vücut derisi, yüz (kaş, göz, sakal dahil), giysi ve aksesuar piksellerinin ve açıklığı saçtan 30'dan fazla farklı arka plan piksellerinin (uçların arasından görünen fon) ağırlığı **sıfırlanır** (`degismez`). Yani bu pikseller hiçbir koşulda değişmez.
 4. Sonuç = eski renk × (1 − ağırlık) + yeni renk × ağırlık.
 
 Önizleme **olası sonuca** göre yapılır (6. hücredeki beklenen seviyeye göre: hedefe ulaşılabiliyorsa hedef renk; saç açılamıyorsa aynı açıklıkta hedefin tonu; kısmen açılıyorsa beklenen seviyenin doğal rengi). Görsel ayrıca çizilmez; 8. hücredeki analiz raporunda yüklenen fotoğrafın yanında gösterilir (aynı görseli iki kez çizmemek için). Hücre, önizlemede rengi değişen yüz ve giysi pikseli sayısını yazar; tüm testlerde 0 çıktı.

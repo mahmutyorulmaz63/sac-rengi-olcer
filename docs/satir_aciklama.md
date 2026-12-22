@@ -88,7 +88,7 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 70 | `if MEDIAPIPE_VAR and os.path.isfile(MODEL):` | mediapipe kuruluysa ve model dosyası varsa modeli yükler. |
 | 71 | `    model_verisi = open(MODEL, "rb").read()` | Modeli bayt olarak oku (Türkçe karakterli yollarda da çalışır). |
 | 72 | `    temel_ayar = mp_gorev.BaseOptions(model_asset_buffer=model_verisi)` | Modelin temel ayarını oluşturur: model dosyanın baytlarından yüklenecek. |
-| 73 | `    secenekler = vision.ImageSegmenterOptions(base_options=temel_ayar, output_category_mask=True)` | Bölütleyici seçeneklerini ayarlar: her piksel için sınıf numarası (kategori maskesi) istenir. |
+| 73 | `    secenekler = vision.ImageSegmenterOptions(base_options=temel_ayar, output_category_mask=True, output_confidence_masks=True)` | Modelden hem piksel sınıflarını hem de saç olasılıklarını ister. |
 | 74 | `    bolutleyici = vision.ImageSegmenter.create_from_options(secenekler)` | Model bir kez yüklenir, her fotoğrafta kullanılır. |
 | 75 | `else:` | Yukarıdaki koşullar sağlanmazsa aşağıdaki satırlar çalışır. |
 | 76 | `    print(f"UYARI: Saç bölütleme modeli kullanılamıyor (mediapipe kurulu değil veya '{MODEL}' bulunamadı). Saç yalnızca elle verilen SAC_KUTUSU ile ölçülebilir.")` | Kullanıcıya bir uyarı yazar (program durmaz). |
@@ -99,9 +99,9 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 81 | `        return bos, bos, np.zeros((boy, en), dtype=np.uint8), 0` | Model yokken: boş ölçüm ve saç maskesi, hepsi 'arka plan' olan sınıflar ve 0 kişi döndürür. |
 | 82 | `    sonuc = bolutleyici.segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(resim)))` | Görüntüyü MediaPipe biçimine çevirip modele verir; model her pikseli sınıflandırır. |
 | 83 | `    siniflar = np.squeeze(sonuc.category_mask.numpy_view())` | Her piksel: 0 arka plan, 1 saç, 2 vücut derisi, 3 yüz derisi, 4 giysi, 5 diğer. |
-| 84 | `    sac = (siniflar == 1).astype(np.uint8)` | Yalnızca "saç" sınıfı (1 = saç, 0 = değil). |
+| 84 | `    sac = ((np.squeeze(sonuc.confidence_masks[1].numpy_view()) > 0.15) & (siniflar < 2)).astype(np.uint8)` | Saç olasılığı %15'ten yüksek pikseller (ince uçlar da gelsin); ten, yüz ve giysi hariç. |
 | 85 | `    cekirdek = max(3, min(boy, en) // 100)` | Temizleme boyutu fotoğrafın boyutuna göre (kısa kenarın %1'i). |
-| 86 | `    sac = cv2.morphologyEx(sac, cv2.MORPH_OPEN, np.ones((cekirdek, cekirdek), np.uint8))` | Açma: küçük gürültü noktalarını sil. |
+| 86 | `    sac = cv2.morphologyEx(sac, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))` | Açma: küçük gürültü noktalarını sil (küçük çekirdek ince uçları korur). |
 | 87 | `    _, yuz_etiketleri, yuz_bilgi, _ = cv2.connectedComponentsWithStats((siniflar == 3).astype(np.uint8))` | Yüz derisi parçaları. |
 | 88 | `    yuz_alanlari = yuz_bilgi[1:, cv2.CC_STAT_AREA]` | 0. parça arka plan; geri kalanlar yüz parçaları. |
 | 89 | `    kisi_sayisi = int(np.sum((yuz_alanlari > 0.1 * yuz_alanlari.max(initial=0)) & (yuz_alanlari > 0.002 * siniflar.size)))` | En büyük yüzün %10'undan ve fotoğrafın %0.2'sinden büyük parçalar = kişi. |
@@ -112,7 +112,7 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 94 | `        _, sac_etiketleri = cv2.connectedComponents(sac)` | Saç maskesini birbirinden ayrı parçalara böl. |
 | 95 | `        degen_parcalar = np.unique(sac_etiketleri[(ana_yuz_cevresi > 0) & (sac > 0)])` | Ana yüze değen saç parçaları. |
 | 96 | `        sac = np.isin(sac_etiketleri, degen_parcalar[degen_parcalar > 0]).astype(np.uint8)` | Yalnızca onları tut. |
-| 97 | `    olcum = cv2.erode(sac, np.ones((3 * cekirdek, 3 * cekirdek), np.uint8)) > 0` | Aşındırma: arka planla karışan tel uçları ölçülmesin. |
+| 97 | `    olcum = cv2.erode(sac & (siniflar == 1), np.ones((3 * cekirdek, 3 * cekirdek), np.uint8)) > 0` | Ölçüm: yalnızca kesin saç pikselleri, kenarı aşındırılmış (arka planla karışan tel uçları ölçülmesin). |
 | 98 | `    return olcum, sac > 0, siniflar, kisi_sayisi` | Ölçüm maskesini, saç maskesini, piksel sınıflarını ve kişi sayısını döndürür. |
 | 99 | `olcum_maskesi, sac_maskesi, siniflar, kisi_sayisi = sac_maskesi_bul(goruntu)` | Fonksiyonu yüklenen fotoğrafa uygular ve dört sonucu değişkenlere alır. |
 | 100 | `if kisi_sayisi > 1:` | Fotoğrafta birden fazla kişi varsa aşağıdaki satırlar çalışır. |
@@ -142,11 +142,11 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 124 | `renkli = goruntu.copy()` | Kanıt görselini boyamak için fotoğrafın bir kopyasını alır. |
 | 125 | `renkli[siniflar == 3] = (255, 140, 0)` | Yüz derisi turuncu. |
 | 126 | `renkli[siniflar == 4] = (0, 80, 255)` | Giysi mavi. |
-| 127 | `renkli[olcum_maskesi] = (0, 220, 0)` | Ölçülecek saç yeşil. |
+| 127 | `renkli[sac_maskesi] = np.where(olcum_maskesi[sac_maskesi, np.newaxis], (0, 220, 0), (255, 255, 0))` | Ölçülen saç yeşil, ölçüme katılmayan saç kenarı ve uçları sarı. |
 | 128 | `kanit = cv2.addWeighted(goruntu, 0.5, renkli, 0.5, 0)` | Iki görüntüyü yarı yarıya karıştır. |
 | 129 | `plt.figure(figsize=(12, 6))` | Geniş çizim alanı. |
 | 130 | `plt.imshow(np.hstack([goruntu, kanit]))` | Fotoğrafı ve kanıt görselini yan yana birleştirip çizer. |
-| 131 | `plt.title("Solda: fotoğraf \| Sağda: yeşil = ölçülen saç, turuncu = yüz, mavi = giysi")` | Çizimin başlığını yazar. |
+| 131 | `plt.title("Solda: fotoğraf \| Sağda: yeşil = ölçülen saç, sarı = saçın ölçülmeyen kenarı, turuncu = yüz, mavi = giysi")` | Çizimin başlığını yazar. |
 | 132 | `plt.axis("off")` | Eksen çizgilerini ve sayılarını gizler. |
 | 133 | `plt.show()` | Çizimi ekranda gösterir. |
 
@@ -190,7 +190,7 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 167 | `    goruntu_duzeltilmis = isik_duzelt(goruntu, A4_KUTUSU)` | Fotoğrafa ışık düzeltmesini uygular. |
 | 168 | `    print("Beyaz referansa göre ışık düzeltmesi yapıldı.")` | Ekrana bilgi / sonuç yazar. |
 | 169 | `else:` | Yukarıdaki koşullar sağlanmazsa aşağıdaki satırlar çalışır. |
-| 170 | `    print("Not: Beyaz referans yok (fotoğrafta beyaz kağıt bulunamadı); ışık düzeltmesi yapılmadı, sonuç ±1-2 seviye kayabilir.\nİpucu: Fotoğrafı, koyu veya renkli bir zeminin önünde tutulan beyaz bir A4 kağıtla çekersen ışık otomatik düzeltilir.")` | Ekrana bilgi / sonuç yazar. |
+| 170 | `    print("Not: Beyaz referans yok (fotoğrafta beyaz kağıt bulunamadı); ışık düzeltmesi yapılmadı, sonuç ±1-2 seviye, karanlık fotoğrafta daha da fazla kayabilir.\nİpucu: Fotoğrafı, koyu veya renkli bir zeminin önünde tutulan beyaz bir A4 kağıtla çekersen ışık otomatik düzeltilir.")` | Ekrana bilgi / sonuç yazar. |
 
 ## Hücre 5. Saç rengini ölç (Lab, medyan), seviyesini ve tonunu bul
 
@@ -334,16 +334,16 @@ Hocaya giden notebook'taki (`sac_rengi_olcer.ipynb`) **her kod satırı** ve tek
 | 296 | `    lab = cv2.cvtColor(resim.astype(np.float32) / 255, cv2.COLOR_RGB2LAB)` | Fotoğrafı Lab'a çevir (L 0-100). |
 | 297 | `    olcek = np.clip((hedef_lab[0] + 10) / (kaynak_lab[0] + 10), 0.5, 3.0)` | Koyu saç açılırken doku (açık-koyu farkları) da biraz büyür. |
 | 298 | `    kalinlik = max(2, min(resim.shape[:2]) // 150)` | Saç kenarından içe doğru geçiş bandının kalınlığı (piksel). |
-| 299 | `    icerlik = np.clip(cv2.distanceTransform(maske.astype(np.uint8), cv2.DIST_L2, 3) / kalinlik, 0, 1)` | Kenarda 0, saçın içinde 1. |
-| 300 | `    yeni = lab.copy()` | Yeni renkleri yazmak için Lab görüntünün bir kopyasını alır. |
-| 301 | `    yeni[:, :, 0] = np.clip(hedef_lab[0] + (lab[:, :, 0] - kaynak_lab[0]) * olcek * icerlik, 0, 100)` | Açıklık: hedefe taşı, dokuyu yalnızca saçın içinde koru (kenarda parlama hâlesi olmasın). |
-| 302 | `    yeni[:, :, 1:] = hedef_lab[1:] + (lab[:, :, 1:] - kaynak_lab[1:]) * icerlik[:, :, np.newaxis]` | Renk (a, b): aynı şekilde. |
-| 303 | `    yeni_rgb = np.clip(cv2.cvtColor(yeni, cv2.COLOR_LAB2RGB), 0, 1)` | Yeni Lab görüntüyü RGB'ye çevirir ve 0-1 aralığına sıkıştırır. |
-| 304 | `    genis = cv2.dilate(maske.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=max(1, min(resim.shape[:2]) // 300))` | Maskeyi hafif genişlet: kenardaki eski renkli tel kalıntıları da boyansın. |
-| 305 | `    yumusatma = max(1.0, min(resim.shape[:2]) / 500)` | Kenar yumuşatma miktarı, fotoğraf boyutuna göre. |
-| 306 | `    agirlik = cv2.GaussianBlur(genis.astype(np.float32), (0, 0), yumusatma)` | Saçta 1, dışında 0, kenarda yumuşak geçiş. |
-| 307 | `    agirlik[(siniflar >= 2)] = 0` | Yüz, ten, giysi ve aksesuar kesinlikle değişmez. |
-| 308 | `    agirlik = agirlik[:, :, np.newaxis]` | Ağırlık maskesine kanal boyutu ekler (üç renk kanalıyla çarpılabilsin diye). |
+| 299 | `    degismez = (siniflar >= 2) \| ((siniflar == 0) & ~olcum_maskesi & (np.abs(lab[:, :, 0] - kaynak_lab[0]) > 30))` | Yüz, ten, giysi ve saça benzemeyen arka plan kesinlikle değişmez. |
+| 300 | `    icerlik = np.clip(cv2.distanceTransform((maske & ~degismez).astype(np.uint8), cv2.DIST_L2, 3) / kalinlik, 0, 1)` | Kenarda 0, saçın içinde 1. |
+| 301 | `    yeni = lab.copy()` | Yeni renkleri yazmak için Lab görüntünün bir kopyasını alır. |
+| 302 | `    yeni[:, :, 0] = np.clip(hedef_lab[0] + (lab[:, :, 0] - kaynak_lab[0]) * olcek * icerlik, 0, 100)` | Açıklık: hedefe taşı, dokuyu yalnızca saçın içinde koru (kenarda parlama hâlesi olmasın). |
+| 303 | `    yeni[:, :, 1:] = hedef_lab[1:] + (lab[:, :, 1:] - kaynak_lab[1:]) * icerlik[:, :, np.newaxis]` | Renk (a, b): aynı şekilde. |
+| 304 | `    yeni_rgb = np.clip(cv2.cvtColor(yeni, cv2.COLOR_LAB2RGB), 0, 1)` | Yeni Lab görüntüyü RGB'ye çevirir ve 0-1 aralığına sıkıştırır. |
+| 305 | `    genis = cv2.dilate(maske.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=max(1, min(resim.shape[:2]) // 300))` | Maskeyi hafif genişlet: kenardaki eski renkli tel kalıntıları da boyansın. |
+| 306 | `    yumusatma = max(1.0, min(resim.shape[:2]) / 500)` | Kenar yumuşatma miktarı, fotoğraf boyutuna göre. |
+| 307 | `    agirlik = cv2.GaussianBlur(genis.astype(np.float32), (0, 0), yumusatma)[:, :, np.newaxis]` | Saçta 1, dışında 0, kenarda yumuşak geçiş. |
+| 308 | `    agirlik[degismez] = 0` | Değişmeyecek piksellerin boya ağırlığını sıfırlar. |
 | 309 | `    sonuc = resim / 255 * (1 - agirlik) + yeni_rgb * agirlik` | Saçta yeni renk, dışında orijinal. |
 | 310 | `    return (sonuc * 255).round().astype(np.uint8)` | Sonucu 0-255 tam sayı görüntü olarak döndürür. |
 | 311 | `if analiz_var:` | Analiz yapılabiliyorsa (saç bulunduysa) aşağıdaki satırlar çalışır. |

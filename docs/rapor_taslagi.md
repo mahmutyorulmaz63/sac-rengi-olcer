@@ -28,7 +28,7 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 
 ## 3. Kullanılan algoritmalar ve yöntemler
 
-1. **Anlamsal bölütleme (semantic segmentation):** Hazır derin öğrenme modeli her pikseli 6 sınıftan birine ayırır: arka plan, saç, vücut derisi, yüz derisi (kaş, göz, sakal dahil), giysi, aksesuar. Yalnızca "saç" sınıfı kullanılır.
+1. **Anlamsal bölütleme (semantic segmentation):** Hazır derin öğrenme modeli her pikseli 6 sınıftan birine ayırır: arka plan, saç, vücut derisi, yüz derisi (kaş, göz, sakal dahil), giysi, aksesuar. Ölçümde yalnızca kesin "saç" pikselleri, önizlemede ise saç olasılığı %15'ten yüksek pikseller de kullanılır; böylece ince saç uçları da boyanır.
 2. **Morfolojik açma (opening):** Saç maskesindeki küçük gürültü noktalarını siler.
 3. **Bağlantılı bileşen analizi (connected components):** Fotoğraftaki yüzleri sayar; birden fazla kişi varsa yalnızca en büyük yüze değen saç parçalarını tutar.
 4. **Genişletme (dilation) ve aşındırma (erosion):** Yüz bölgesini saç çizgisine değecek kadar büyütür; saç maskesinin kenarlarını içeri çekerek arka planla karışık renkli tel uçlarını ölçümden çıkarır.
@@ -41,18 +41,20 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 11. **ΔE (CIE76):** Lab'da iki renk arasındaki Öklid uzaklığı; mevcut saç ile hedef renk arasındaki farkın büyüklüğü.
 12. **Kural tabanlı çıkarım:** Kuaförlerin genel kurallarıyla (boyanın açabileceği seviye, açıcı gereksinimi, boyalı saç, alt pigment) olası sonucu açıklar.
 13. **Lab uzayında renk aktarımı ve alfa karışımı:** Saçın dokusunu koruyarak yalnızca saç piksellerinin rengini değiştirir; yüz ve giysi pikselleri değişmez.
+14. **Uzaklık dönüşümü (distance transform):** Her saç pikselinin kenara uzaklığını bulur; önizlemede kenardaki parlak hâleyi azaltmak için kullanılır.
+15. **Bölgesel karşılaştırma:** Saçın üst ve alt üçte biri ayrı ölçülür; tepe ışığı parlaması ve dip/uç renk farkı buradan anlaşılır.
 
 ## 4. Çalışma mantığı
 
 [Ekran görüntüsü: akış şeması — isteğe bağlı]
 
-1. **Ayarlar** (1. hücre): fotoğraf, hedef renk (RGB veya görsel), beyaz referans ve "önceden boyalı" bilgisi girilir.
-2. **Yükleme** (2. hücre): fotoğraf okunur; okunamazsa uyarı verilip örnek görüntüye geçilir.
+1. **Ayarlar** (1. hücre): fotoğraf (hazır ad: `foto.jpg`), hedef renk (20 Türkçe renk adından biri, RGB veya görsel), beyaz referans ve "önceden boyalı" bilgisi girilir.
+2. **Yükleme** (2. hücre): fotoğraf okunur; okunamazsa uyarı verilip örnek görüntüye geçilir. Tanınmayan renk adında geçerli adlar listelenir ve karamel kullanılır.
 3. **Saç maskesi** (3. hücre): model pikselleri sınıflandırır, saç maskesi temizlenir, ana kişi seçilir, saç yoksa analiz durdurulur. Kanıt görseli ve "ölçüme giren yüz/giysi/arka plan pikseli" sayıları yazdırılır.
 4. **Işık düzeltmesi** (4. hücre): beyaz referans varsa beyaz dengesi yapılır.
-5. **Ölçüm** (5. hücre): saç piksellerinin Lab medyanı, seviyesi ve tonu bulunur.
+5. **Ölçüm** (5. hücre): saç piksellerinin Lab medyanı, seviyesi ve tonu bulunur; parlama şüphesi ve dip/uç farkı varsa not yazılır.
 6. **Karşılaştırma** (6. hücre): hedef rengin seviyesi ve tonu bulunur; seviye farkı, ΔE ve olası sonuç açıklaması yazdırılır.
-7. **Önizleme** (7. hücre): saçın hedef renge ve olası sonuca boyanmış hali gösterilir.
+7. **Önizleme** (7. hücre): saçın olası sonuca göre boyanmış hali hazırlanır (8. hücredeki raporda gösterilir).
 8. **Analiz raporu** (8. hücre): yüklenen fotoğraf ile program çıktısı yan yana, altında renk kareleri ve tüm analizler; PNG olarak kaydedilir.
 9. **Sentetik test** (9. hücre): ışık düzeltmesinin doğruluğunu ölçer.
 
@@ -62,14 +64,18 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 |---|---|---|
 | 18 Aralık | Temel ölçüm: fotoğraf yükleme, elle seçilen saç kutusu, beyaz kağıtla ışık düzeltmesi, Lab medyan ölçümü, 1-10 seviye, boya karşılaştırması, sentetik test | Commit 1 |
 | 19 Aralık | Hocanın "yalnızca saç" şartı: elle kutunun yetersiz olduğu ölçüldü (aynı selfie'de kutuya göre seviye 1-6 arası değişti); MediaPipe bölütleme modeline geçildi; kanıt görseli; birden fazla kişi, saç bulunamaması, siyah-beyaz ve aşırı parlak fotoğraf durumları | Commit 2 |
-| 19-20 Aralık | Ton analizi, boya görseli, kural tabanlı olası sonuç açıklaması, yalnızca saçı boyayan önizleme, toplu test, belgeler | Commit 3 |
+| 19-20 Aralık | Ton analizi, boya görseli, kural tabanlı olası sonuç açıklaması, yalnızca saçı boyayan önizleme, toplu test, belgeler | Commit 3 (20 Aralık) |
+| 21 Aralık | Türkçe renk adları, Türkçe karakterli dosya yolları, hazır dosya adı (`foto.jpg`), dip/uç farkı notu, parlama uyarısındaki yanlış alarmın giderilmesi, önizlemede kenar hâlesinin azaltılması, toplu test hücresinin çıkarılması ve kodun kısaltılması | Commit 4 |
+| 22 Aralık | İnce saç uçlarının yakalanması, kanıt görselinde ölçülmeyen kenarın sarı gösterilmesi, zor durum testleri, rapor ve sunum | Commit 5 |
 
 Geliştirme sırasında denenip **çıkarılan** yöntemler ve nedenleri:
 - **Gray-world beyaz dengesi:** saç kareyi kapladığında sonucu bozdu (örnek görüntüde doğru seviye 7; gray-world 5, düzeltmesiz 6).
 - **Simetrik parlama temizliği** (en parlak ve en koyu %5'i atmak): medyanı hiç değiştirmediği ölçüldü; işi medyan tek başına yapıyor.
 - **Elle saç kutusu:** kaş, ten ve arka planı ayıramadığı için yerini otomatik saç maskesine bıraktı (yalnızca yedek olarak kaldı).
-- **Kök-uç profili:** selfie ve internet fotoğraflarında saçın uçları görünmediği için anlamlı değildi.
+- **Kök-uç profili (grafik):** uçların görünmediği fotoğraflarda anlamlı değildi; yerine yalnızca 2+ seviye fark varsa yazılan kısa dip/uç notu kondu.
 - **Otomatik beyaz referans** (arka plandaki açık, renksiz pikseller): seviyeyi iyileştirmedi, iki fotoğrafı bozdu, açık mavi arka planı beyaz sandı.
+- **Toplu test hücresi:** geliştirme sırasında kullanıldı; son kullanıcıya gerekmediği için çıkarıldı.
+- **Tüm bulunan saçı ölçmek:** ince uçlar arka planla karıştığı için iki fotoğrafta seviyeyi 1 kaydırdı; bu yüzden uçlar yalnızca önizlemede kullanılıyor.
 - **Kenar tabanlı (Canny) kağıt bulma:** beyaz duvar önündeki kağıdı da bulamadığı için parlaklık + kontur yöntemi tercih edildi.
 - **Daha yüksek açıklık yüzdeliği** (%60-75): bir fotoğrafı iyileştirip diğerini bozdu; tutarlı değildi. Beyaz referans olmadan verilen ±1 aralık ise 7 test fotoğrafının 7'sinde gözle tahmin edilen seviyeyi kapsadı.
 
@@ -93,7 +99,7 @@ Notebook 9 hücreden oluşur; her hücrenin ayrıntılı açıklaması `docs/huc
 
 1. **Sentetik test:** 10 bilinen renk × 4 ışık (normal, sarı, mavi, loş), ışık düzeltmesi kapalı ve açık.
 2. **Gerçek fotoğraflar:** selfie (siyah saç, koyu kaş, sakal, siyah kulaklık); üstten saç fotoğrafı; siyah saç, siyah sakal ve kaşlı portre; açık kumral/sarı kısa saç; kızıl uzun saç; gri/küllü saç (saça dokunan el ile); beyaz kıvırcık saç; çok açık sarı dalgalı saç; belden uzun siyah atkuyruğu (profilden).
-3. **Zor durumlar:** iki kişi, küçük fotoğraf, siyah-beyaz fotoğraf, aşırı parlak fotoğraf, saçın neredeyse görünmediği fotoğraf, insan olmayan fotoğraf.
+3. **Zor durumlar:** iki kişi, küçük fotoğraf, siyah-beyaz fotoğraf, aşırı parlak fotoğraf, saçın neredeyse görünmediği fotoğraf, insan olmayan fotoğraf; ayrıca bilgisayarda üretilen karanlık, bulanık, sarı ışıklı, yan dönmüş, çok küçük (154 piksel) ve 5 kat büyütülmüş fotoğraflar.
 4. **Hatalı girdiler:** olmayan dosya, bozuk dosya, boş dosya, geçersiz kutu, okunamayan boya görseli.
 5. **Hedef renk ve olası sonuç:** renk kartı görseli, saçlı model görseli, koyulaştırma, 2 seviye açma, 6 seviye açma, önceden boyalı saç, fantezi renk.
 6. **Temiz kurulum:** GitHub'daki dosyalar boş bir klasöre kopyalanıp yeni bir sanal ortamda sıfırdan kuruldu; `mediapipe` olmadan (uyarıyla) ve `requirements.txt` ile tam kurulumla çalıştırıldı; ikisi de hatasız, sonuçlar geliştirme bilgisayarıyla aynı.
@@ -125,7 +131,20 @@ Notebook 9 hücreden oluşur; her hücrenin ayrıntılı açıklaması `docs/huc
 
 Önizlemede rengi değişen yüz ve giysi pikseli tüm fotoğraflarda **0**'dır. Zor durumların ve hatalı girdilerin hiçbirinde program çökmedi; her biri için anlaşılır bir Türkçe uyarı verildi.
 
-[Ekran görüntüleri: kanıt görseli (yeşil saç / turuncu yüz / mavi giysi), seviye ve ton çıktısı, olası sonuç açıklaması, önizleme, sentetik test tablosu, uyarı örnekleri, `git log`]
+**Zor durum testleri** (tek fotoğraftan bilgisayarda üretilen varyasyonlar; özgün seviye 5, sarı ışıkta 9):
+
+| Durum | Ölçülen seviye | Değerlendirme |
+|---|---|---|
+| Çok küçük (154 piksel) | 5 | Aynı ✅ |
+| 5 kat büyütülmüş | 5 | Aynı ✅ |
+| Bulanık | 5 | Aynı ✅ |
+| Yan dönmüş | 5 | Aynı ✅ |
+| Sarı ışık (beyaz saç) | 8 | 1 seviye koyu, ton "doğal" çıktı; parlaklık ve parlama uyarısı verildi 🟡 |
+| Karanlık (parlaklık %35) | 2 | 3 seviye koyu; beyaz referans gerekir ❌ |
+
+**Saç uçları iyileştirmesi:** Uzun siyah saçta bulunan saç alanı yaklaşık %35, diğer 6 fotoğrafta %2-10 arttı; ölçülen seviyelerin hiçbiri değişmedi, önizlemede değişen yüz ve giysi pikseli 0 kaldı.
+
+[Ekran görüntüleri: kanıt görseli (yeşil ölçülen saç / sarı ölçülmeyen kenar / turuncu yüz / mavi giysi), seviye ve ton çıktısı, olası sonuç açıklaması, önizleme, sentetik test tablosu, uyarı örnekleri, `git log`]
 
 ## 9. Sonuç
 
@@ -133,9 +152,10 @@ Proje, bir kişinin fotoğrafından yalnızca saçı ayırarak saçın seviyesin
 
 ## 10. Sınırlar ve gelecek çalışmalar
 
-- Test seti küçük (10 gerçek fotoğraf, çoğu profesyonel ışıklı internet fotoğrafı); şapka, gözlük, kalabalık ve düşük ışıklı fotoğraflar test edilmedi. Orta tonlar beyaz referans olmadan 1-2 seviye koyu ölçülme eğiliminde.
-- Beyaz referans yoksa ölçüm yaklaşık ±1-2 seviye kayabilir; güçlü tepe ışığı saçı açık gösterir (program bunu algılayıp kullanıcıdan fotoğrafı yeniden çekmesini ister, düzeltmez).
+- Test seti küçük (10 gerçek fotoğraf, çoğu profesyonel ışıklı internet fotoğrafı); şapka, gözlük, kalabalık ve gerçek düşük ışıklı fotoğraflar test edilmedi. Orta tonlar beyaz referans olmadan 1-2 seviye koyu ölçülme eğiliminde.
+- Beyaz referans yoksa ölçüm yaklaşık ±1-2 seviye kayabilir. Karanlık fotoğrafta sapma daha büyüktür (testte 3 seviye) ve programın yazdığı ±1 aralık doğru değeri kapsamayabilir. Güçlü tepe ışığı saçı açık gösterir (program bunu algılayıp kullanıcıdan fotoğrafı yeniden çekmesini ister, düzeltmez).
 - Seviye tablosu yaklaşık bir kabuldür; bir boya markasının standardı değildir.
 - Olası sonuç genel kurallara dayanan bir tahmindir; gerçek sonuç boyanın markasına, oksidan oranına ve saçın yapısına bağlıdır.
-- Önizleme, çok koyu saçı çok açık renge çevirirken yapay görünebilir.
-- Gelecekte: daha fazla saç rengi ve ışık koşuluyla etiketli test (±1 seviye doğruluk oranı), boya markalarının renk kartelalarıyla eşleme, fotoğraftan beyaz referansın otomatik bulunması.
+- Önizleme, çok koyu saçı çok açık renge veya açık saçı siyaha çevirirken yapay görünebilir; tek tek uçuşan teller ve kısa saçta alın çizgisindeki ince bir şerit boyanmayabilir, saça yakın renkte arka planın küçük bir kısmı boyanabilir.
+- Dip/uç karşılaştırması fotoğrafın dik olduğunu varsayar; yan dönmüş fotoğrafta anlamlı değildir.
+- Gelecekte: daha fazla saç rengi ve ışık koşuluyla etiketli test (±1 seviye doğruluk oranı), boya markalarının renk kartelalarıyla eşleme, karanlık fotoğrafın algılanması, daha yüksek çözünürlüklü bir saç bölütleme modeli.
