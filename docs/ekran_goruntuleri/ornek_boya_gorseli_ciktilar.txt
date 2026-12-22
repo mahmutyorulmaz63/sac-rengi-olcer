@@ -16,7 +16,6 @@ Not: Saçın üst kısmı 4. seviye, uçları 7. seviye; renk eşit dağılmamı
 ===== Hücre 6 =====
 Hedef renk ('ornek/ornek_boya.png' görselinden, görselin ortasındaki renkten): seviye 6, ton: kızıl / bakır
 Fark: -1 seviye, ΔE = 21.1
-Hedef renk, saçından 1 seviye daha koyu.
 
 Olası sonuç: yaklaşık 6. seviye
  - Hedef renk saçından koyu veya aynı seviyede: koyulaştırma boyayla genellikle tek seferde olur.

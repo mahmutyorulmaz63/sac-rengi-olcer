@@ -1,6 +1,6 @@
 # Hücre açıklamaları
 
-Notebook'ta yalnızca kod var (9 hücre, 383 satır). Her satırın tek cümlelik açıklaması: `docs/satir_aciklama.md`. Her hücrenin ne yaptığı ve neden öyle yapıldığı burada; rapor ve sunum hazırlarken kullanılacak.
+Notebook'ta yalnızca kod var (9 hücre, 362 satır). Her satırın tek cümlelik açıklaması: `docs/satir_aciklama.md`. Her hücrenin ne yaptığı ve neden öyle yapıldığı burada; rapor ve sunum hazırlarken kullanılacak.
 
 ---
 
