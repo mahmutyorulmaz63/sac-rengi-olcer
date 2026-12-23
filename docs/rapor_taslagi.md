@@ -67,6 +67,7 @@ Projenin temel teknik şartı (ders hocasının beklentisi): sistem fotoğraftak
 | 19-20 Aralık | Ton analizi, boya görseli, kural tabanlı olası sonuç açıklaması, yalnızca saçı boyayan önizleme, toplu test, belgeler | Commit 3 (20 Aralık) |
 | 21 Aralık | Türkçe renk adları, Türkçe karakterli dosya yolları, hazır dosya adı (`foto.jpg`), dip/uç farkı notu, parlama uyarısındaki yanlış alarmın giderilmesi, önizlemede kenar hâlesinin azaltılması, toplu test hücresinin çıkarılması ve kodun kısaltılması | Commit 4 |
 | 22 Aralık | İnce saç uçlarının yakalanması, kanıt görselinde ölçülmeyen kenarın sarı gösterilmesi, tekrar eden kodların kaldırılması, önizlemenin daha doğal hâle getirilmesi, açık ve koyu fantezi renk adları, zor durum testleri, rapor ve sunum | Commit 5-9 |
+| 23 Aralık | Davranışı değiştirmeyen son sadeleştirme (362 → 347 satır), eski ve yeni sürümün çıktılarının karşılaştırılması | Commit 10 |
 
 Geliştirme sırasında denenip **çıkarılan** yöntemler ve nedenleri:
 - **Gray-world beyaz dengesi:** saç kareyi kapladığında sonucu bozdu (örnek görüntüde doğru seviye 7; gray-world 5, düzeltmesiz 6).
